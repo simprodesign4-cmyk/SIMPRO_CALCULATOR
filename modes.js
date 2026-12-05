@@ -26,7 +26,7 @@ function modeKey(a){if(!cur)return false;
 function modeInsert(t){if(cur&&cur.ins){fire(()=>cur.ins(t));paint()}}
 function modesShow(m){const on=MODE_SET.has(m);mv.style.display=on?"block":"none";soft.style.display=on?"grid":"none";
  if(!on){cur=null;return}
- if(m=="home")go(homeScreen());else if(m=="stat")go(statList());else if(m=="eq")go(eqMenu());else if(m=="base")go(baseScreen());else if(m=="mat")go(matList());else if(m=="dist")go(distMenu());else if(m=="ratio")go(ratioMenu());else if(m=="ineq")go(ineqMenu());else if(m=="sheet")go(sheetScreen());else go(tableIn())}
+ if(m=="home")go(homeScreen());else if(m=="stat")go(statList());else if(m=="eq")go(eqMenu());else if(m=="base"){bn.e="";bn.p=0;bn.base=10;go(baseScreen())}else if(m=="mat")go(matList());else if(m=="dist")go(distMenu());else if(m=="ratio")go(ratioMenu());else if(m=="ineq")go(ineqMenu());else if(m=="sheet")go(sheetScreen());else go(tableIn())}
 
 // ---- editable grid used by Statistics, Equation and Table
 function mkGrid(o){const g={cols:o.cols,rl:o.rl,rows:o.rows,r:0,c:0,buf:null,max:o.max||99,text:o.text||(()=>false),grow:!!o.grow,raw:!!o.raw,show:o.show};
@@ -86,9 +86,9 @@ function twoVar(){const xs=[],ys=[];sgrid.rows.forEach((r,i)=>{if(r[0]===""&&r[1
 const EQ=[["Simultaneous: 2 unknowns","s",2],["Simultaneous: 3 unknowns","s",3],["Simultaneous: 4 unknowns","s",4],["Polynomial: degree 2","p",2],["Polynomial: degree 3","p",3],["Polynomial: degree 4","p",4]];
 const eqG={};let eqHl=0;
 function eqMenu(){return{render(){const t=document.createElement("table");t.className="tbl";
-  EQ.forEach((e,i)=>{const r=document.createElement("tr");r.appendChild(mkc("th",i+1,"rl"));const td=mkc("td",e[0],i==eqHl?"hl2":"");td.style.textAlign="left";r.appendChild(td);r.onclick=()=>{eqHl=i;go(eqInput(i))};t.appendChild(r)});return t},
-  soft:[],ins(a){if(/^[1-6]$/.test(a)){eqHl=+a-1;go(eqInput(eqHl))}},nav(m){eqHl=Math.max(0,Math.min(5,eqHl+(m=="u"?-1:m=="d"?1:0)))},eq(){go(eqInput(eqHl))},exit(){setMode("home")}}}
-function eqInput(i){const[title,kind,n]=EQ[i],key=kind+n;
+  EQ.forEach((e,i)=>{const r=document.createElement("tr");r.appendChild(mkc("th",i+1,"rl"));const td=mkc("td",e[0],i==eqHl?"hl2":"");td.style.textAlign="left";r.appendChild(td);r.onclick=()=>{eqHl=i;go(eqInput(i,true))};t.appendChild(r)});return t},
+  soft:[],ins(a){if(/^[1-6]$/.test(a)){eqHl=+a-1;go(eqInput(eqHl,true))}},nav(m){eqHl=Math.max(0,Math.min(5,eqHl+(m=="u"?-1:m=="d"?1:0)))},eq(){go(eqInput(eqHl,true))},exit(){setMode("home")}}}
+function eqInput(i,fresh){const[title,kind,n]=EQ[i],key=kind+n;if(fresh&&eqG[key]){eqG[key].r=0;eqG[key].c=0;eqG[key].buf=null}
  const g=eqG[key]||(eqG[key]=kind=="s"?mkGrid({cols:["x","y","z","w"].slice(0,n).concat(["="]),rows:blank(n,n+1),max:n}):mkGrid({cols:["coef"],rl:Array.from({length:n+1},(_,k)=>n-k==0?"c":n-k==1?"x":"x^"+(n-k)),rows:blank(n+1,1),max:n+1}));
  const back=()=>go(eqInput(i)),num=r=>r.map(v=>v===""?0:Number(v));
  return{render:()=>g.render(),soft:["SOLV"],
@@ -193,7 +193,8 @@ const DD=[
  {t:"Poisson: P(X ≤ x)",rl:["x","λ (mean)"],defaults:["",""],run:(i,v)=>{const l=need(v,1,"λ");if(l<=0)throw new Error("λ must be greater than 0");return[["P(X ≤ x)",F(poissonCdf(whole(need(v,0,"x"),"x"),l))]]}},
  {t:"Inverse Poisson",rl:["Area","λ (mean)"],defaults:["",""],run:(i,v)=>{const l=need(v,1,"λ");if(l<=0)throw new Error("λ must be greater than 0");return[["smallest x",F(poissonInv(need(v,0,"Area"),l))]]}}];
 const dst={i:0};
-const distMenu=()=>pickScreen(DD.map(d=>d.t),dst,i=>go(formScreen(DD[i],()=>go(distMenu()))),()=>setMode("home"));
+const top1=d=>{if(d.g){d.g.r=0;d.g.c=0;d.g.buf=null}return d}; // a new calculation starts at the first box
+const distMenu=()=>pickScreen(DD.map(d=>d.t),dst,i=>go(formScreen(top1(DD[i]),()=>go(distMenu()))),()=>setMode("home"));
 
 // ---- Ratio
 const RD=[
@@ -201,7 +202,7 @@ const RD=[
  {t:"Share a total in a ratio",rl:["Total","Part 1","Part 2","Part 3","Part 4"],defaults:["","","","",""],run:(i,v)=>{const t=need(v,0,"Total"),p=v.slice(1).filter(x=>x!==null);return shareRatio(t,p).map((x,k)=>["Part "+(k+1),F(x)])}},
  {t:"Simplify a ratio",rl:["Part 1","Part 2","Part 3","Part 4","Part 5"],defaults:["","","","",""],run:(i,v)=>{const p=v.filter(x=>x!==null);return[["Simplified",simplifyRatio(p).join(" : ")]]}}];
 const rst={i:0};
-const ratioMenu=()=>pickScreen(RD.map(d=>d.t),rst,i=>go(formScreen(RD[i],()=>go(ratioMenu()))),()=>setMode("home"));
+const ratioMenu=()=>pickScreen(RD.map(d=>d.t),rst,i=>go(formScreen(top1(RD[i]),()=>go(ratioMenu()))),()=>setMode("home"));
 
 // ---- Inequality
 const PL=["a (x⁴)","b (x³)","c (x²)","d (x)","e"];
@@ -211,7 +212,7 @@ const ID=[["Quadratic: ax² + bx + c",2],["Cubic: ax³ + bx² + cx + d",3],["Qua
   const rows=[["Solving","p(x) "+rel+" 0"],["Real roots",r.roots.length?r.roots.map(F).join(", "):"none"]];
   describeIneq(r,F).forEach((x,k)=>rows.push([k?"or":"x",x]));return rows}}));
 const ist={i:0};
-const ineqMenu=()=>pickScreen(ID.map(d=>d.t),ist,i=>go(formScreen(ID[i],()=>go(ineqMenu()))),()=>setMode("home"));
+const ineqMenu=()=>pickScreen(ID.map(d=>d.t),ist,i=>go(formScreen(top1(ID[i]),()=>go(ineqMenu()))),()=>setMode("home"));
 
 // ---- Spreadsheet
 let sheetNow=null;

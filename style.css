@@ -140,3 +140,4 @@ body{background:linear-gradient(#0b3070,#071f4d) fixed}
 @media(max-width:600px){body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.dev{width:100%;max-height:none;padding:8px 10px 10px}}
 /* shift words on the number keys (CONST, CATALOG, FORMAT ...) shrink to fit the key */
 .n5 .f.wide{font-size:clamp(10px,3vw,13px);letter-spacing:0}
+.idx{font-size:.62em;vertical-align:top;margin-right:-.1em;line-height:1}

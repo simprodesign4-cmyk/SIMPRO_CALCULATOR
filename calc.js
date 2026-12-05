@@ -52,7 +52,8 @@ function sqrtV(v){if(isC(v)){const m=Math.hypot(v.re,v.im),r=Math.sqrt((m+v.re)/
  const x=R(v);return x<0?new Cx(0,Math.sqrt(-x)):Math.sqrt(x)}
 function expV(v){if(isC(v)){const e=Math.exp(v.re);return mkC(e*Math.cos(v.im),e*Math.sin(v.im))}return chk(Math.exp(R(v)))}
 function lnV(v){if(isC(v))return mkC(Math.log(Math.hypot(v.re,v.im)),Math.atan2(v.im,v.re));const x=R(v);if(x<=0)err(MTH);return Math.log(x)}
-const ints=(...a)=>a.map(v=>{const b=toBig(v);if(b===null)err(ARG);return b});
+const argErr=h=>{const e=new CalcError(ARG);e.hint=h;throw e}; // an Argument Error that also says what to fix
+const ints=(...a)=>a.map(v=>{const b=toBig(v);if(b===null)argErr("This works on whole numbers only");return b});
 const lin=(c,f)=>[c,v=>v*f,v=>v/f];
 const UNITS={m:lin("len",1),km:lin("len",1000),cm:lin("len",.01),mm:lin("len",.001),in:lin("len",.0254),ft:lin("len",.3048),yd:lin("len",.9144),mi:lin("len",1609.344),
  g:lin("mass",1),kg:lin("mass",1000),lb:lin("mass",453.59237),oz:lin("mass",28.349523125),
@@ -75,10 +76,10 @@ const FN={
  sgn:v=>isQ(v)?new Q(v.n>0n?1n:v.n<0n?-1n:0n):intQ(Math.sign(R(v))),
  arg:v=>deg(isC(v)?Math.atan2(v.im,v.re):Math.atan2(0,R(v))),conj:v=>isC(v)?new Cx(v.re,-v.im):v,re:v=>isC(v)?v.re:v,im:v=>isC(v)?v.im:0,
  fact:v=>{const n=toBig(v);if(n!==null){if(n<0n||n>170n)err(MTH);let r=1n;for(let i=2n;i<=n;i++)r*=i;return new Q(r)}const x=R(v);return chk(gamma(x+1))},
- nPr:(n,r)=>{const[a,b]=ints(n,r);if(a<0n||b<0n||b>a)err(ARG);let p=1n;for(let i=0n;i<b;i++)p*=a-i;return new Q(p)},
- nCr:(n,r)=>{const[a,b0]=ints(n,r);if(a<0n||b0<0n||b0>a)err(ARG);const b=b0>a-b0?a-b0:b0;let p=1n;for(let i=1n;i<=b;i++)p=p*(a-b+i)/i;return new Q(p)},
- gcd:(a,b)=>{const[x,y]=ints(a,b);return new Q(bgcd(x,y))},
- lcm:(a,b)=>{const[x,y]=ints(a,b);const g=bgcd(x,y);if(g===0n)return new Q(0n);const l=x*y/g;return new Q(l<0n?-l:l)},
+ nPr:(n,r)=>{const[a,b]=ints(n,r);if(a<0n||b<0n||b>a)argErr("nPr(n,r) needs whole numbers with r not bigger than n");let p=1n;for(let i=0n;i<b;i++)p*=a-i;return new Q(p)},
+ nCr:(n,r)=>{const[a,b0]=ints(n,r);if(a<0n||b0<0n||b0>a)argErr("nCr(n,r) needs whole numbers with r not bigger than n");const b=b0>a-b0?a-b0:b0;let p=1n;for(let i=1n;i<=b;i++)p=p*(a-b+i)/i;return new Q(p)},
+ gcd:Object.assign((...v)=>{if(v.length<2)argErr("gcd needs at least two whole numbers separated by commas, for example gcd(12,18)");return new Q(ints(...v).reduce((s,x)=>bgcd(s,x)))},{any:true}),
+ lcm:Object.assign((...v)=>{if(v.length<2)argErr("lcm needs at least two whole numbers separated by commas, for example lcm(4,6)");return new Q(ints(...v).reduce((s,x)=>{const g=bgcd(s,x);if(g===0n)return 0n;const l=s*x/g;return l<0n?-l:l}))},{any:true}),
  mod:(a,b)=>{const x=toBig(a),y=toBig(b);if(x!==null&&y!==null){if(y===0n)err(MTH);return new Q(x%y)}const d=R(b);if(d===0)err(MTH);return chk(R(a)%d)},
  round:v=>{if(isQ(v)){const s=v.n<0n?-1n:1n,n=s*v.n;return new Q(s*((2n*n+v.d)/(2n*v.d)))}const x=R(v);return intQ(Math.sign(x)*Math.floor(Math.abs(x)+.5))},
  int:v=>isQ(v)?new Q(v.n/v.d):intQ(Math.trunc(R(v))),
@@ -137,12 +138,12 @@ function evalNode(n,env){switch(n.t){
  case"bin":{const a=evalNode(n.a,env),b=evalNode(n.b,env);return n.o==="+"?add(a,b):n.o==="-"?sub(a,b):n.o==="*"?mul(a,b):n.o==="/"?div(a,b):pow(a,b)}
  case"fn":return callFn(n,env)}}
 function callFn(n,env){const a=n.args;
- if(LAZY.has(n.n)){const need=n.n==="deriv"?2:3;if(a.length!==need)err(ARG);const f=xv=>evalNode(a[0],{x:xv});const num=xv=>{const v=f(xv);if(isC(v))err(MTH);return R(v)};
+ if(LAZY.has(n.n)){const need=n.n==="deriv"?2:3;if(a.length!==need)argErr(n.n+" needs "+need+" values separated by commas");const f=xv=>evalNode(a[0],{x:xv});const num=xv=>{const v=f(xv);if(isC(v))err(MTH);return R(v)};
   if(n.n==="deriv"){const x0=R(evalNode(a[1],env)),h=1e-3;return chk((-num(x0+2*h)+8*num(x0+h)-8*num(x0-h)+num(x0-2*h))/(12*h))}
   const lo=R(evalNode(a[1],env)),hi=R(evalNode(a[2],env));
   if(n.n==="integ"){const N=2000,h=(hi-lo)/N;let s=num(lo)+num(hi);for(let i=1;i<N;i++)s+=num(lo+i*h)*(i%2?4:2);return chk(s*h/3)}
   const i0=Math.round(lo),i1=Math.round(hi);if(i1-i0>1e6)err(MTH);let s=new Q(0n);for(let i=i0;i<=i1;i++)s=add(s,f(new Q(BigInt(i))));return s}
- const fn=FN[n.n];if(!fn)err(SYN);if(a.length!==fn.length)err(ARG);return fn(...a.map(e=>evalNode(e,env)))}
+ const fn=FN[n.n];if(!fn)err(SYN);if(!fn.any&&a.length!==fn.length)argErr(n.n+" needs "+fn.length+" value"+(fn.length==1?"":"s, separated by commas,")+" but "+a.length+(a.length==1?" was":" were")+" typed");return fn(...a.map(e=>evalNode(e,env)))}
 const cache=new Map();
 function ev(s,x){let ast=cache.get(s);if(!ast){ast=parse(s);if(cache.size>300)cache.clear();cache.set(s,ast)}
  const v=evalNode(ast,{x});return chk(v)}

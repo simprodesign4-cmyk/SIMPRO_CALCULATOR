@@ -272,3 +272,28 @@ test("square roots and cube roots", () => {
   assert.equal(calc("2sqrt(9)"), "6");
   assert.equal(calc("sqrt(16)+cbrt(8)"), "6");
 });
+
+test("gcd and lcm take two or more whole numbers", () => {
+  assert.equal(calc("gcd(12,18)"), "6");
+  assert.equal(calc("gcd(12,18,24)"), "6");
+  assert.equal(calc("gcd(48,36,60,84)"), "12");
+  assert.equal(calc("gcd(7,13)"), "1");
+  assert.equal(calc("gcd(−12,18)"), "6");
+  assert.equal(calc("gcd(0,5)"), "5");
+  assert.equal(calc("lcm(4,6)"), "12");
+  assert.equal(calc("lcm(4,6,10)"), "60");
+  assert.equal(calc("gcd(2×6,3×6)"), "6");
+  assert.equal(calc("gcd(12,18"), "6");
+});
+
+test("an Argument Error says what to fix", () => {
+  const hint = (e) => { try { ev(e); } catch (x) { return x.hint; } };
+  assert.match(hint("gcd(12)"), /at least two whole numbers/);
+  assert.match(hint("lcm(4)"), /at least two/);
+  assert.match(hint("gcd(1.5,3)"), /whole numbers/);
+  assert.match(hint("nCr(5)"), /nCr needs 2 values, separated by commas, but 1 was typed/);
+  assert.match(hint("sin(1,2)"), /sin needs 1 value but 2 were typed/);
+  assert.match(hint("nCr(2,5)"), /r not bigger than n/);
+  assert.match(hint("integ(x,0)"), /integ needs 3 values/);
+  assert.throws(() => calc("gcd(12)"), /Argument Error/);
+});
